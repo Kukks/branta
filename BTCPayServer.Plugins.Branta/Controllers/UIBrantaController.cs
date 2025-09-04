@@ -12,22 +12,19 @@ namespace BTCPayServer.Plugins.Branta.Controllers;
 [Authorize(AuthenticationSchemes = AuthenticationSchemes.Cookie, Policy = Policies.CanModifyStoreSettings)]
 public class UIBrantaController(IBrantaSettingsService brantaSettingsService, IInvoiceService invoiceService) : Controller
 {
-    private readonly IBrantaSettingsService _brantaSettingsService = brantaSettingsService;
-    private readonly IInvoiceService _invoiceService = invoiceService;
-
     [HttpGet("stores/{storeId}/plugins/branta")]
     public async Task<IActionResult> EditBranta(string storeId)
     {
         return View(new BrantaSettingsViewModel()
         {
-            Settings = await _brantaSettingsService.GetAsync(storeId)
+            Settings = await brantaSettingsService.GetAsync(storeId)
         });
     }
 
     [HttpGet("stores/{storeId}/plugins/branta/logs")]
     public async Task<IActionResult> ViewLogs(string storeId, int page)
     {
-        var result = await _invoiceService.GetAsync(storeId, 20, page);
+        var result = await invoiceService.GetAsync(storeId, 20, page);
 
         return View(result);
     }
@@ -37,7 +34,7 @@ public class UIBrantaController(IBrantaSettingsService brantaSettingsService, II
     {
         try
         {
-            await _brantaSettingsService.SetAsync(brantaSettings.Settings);
+            await brantaSettingsService.SetAsync(storeId, brantaSettings.Settings);
 
             TempData[WellKnownTempData.SuccessMessage] = "Settings saved!";
         }

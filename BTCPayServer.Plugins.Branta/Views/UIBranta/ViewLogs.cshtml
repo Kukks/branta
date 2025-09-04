@@ -17,9 +17,9 @@
     int endPage = Math.Min(Model.TotalPages, Model.CurrentPage + pageWindow);
 }
 
-<div>
-    Logs will be deleted after @CleanUpInvoiceService.DeleteAfterDays days.
-</div>
+@* <div> *@
+@*     Logs will be deleted after @CleanUpInvoiceService.DeleteAfterDays days. *@
+@* </div> *@
 
 <table class="table table-bordered">
     <thead>
@@ -37,9 +37,9 @@
         @foreach (var invoice in Model.Invoices)
         {
             <tr>
-                <td>@invoice.DateCreated.ToLocalTime().ToString("M/d/yy, h:mm tt")</td>
+                <td>@invoice.InvoiceDate.ToLocalTime().ToString("M/d/yy, h:mm tt")</td>
                 <td>@invoice.InvoiceId</td>
-                <td>@invoice.Environment</td>
+                <td>@invoice.Data.Environment</td>
                 <td style="@(invoice.Status switch {
                         InvoiceDataStatus.Success => "color: #4AB15E",
                         InvoiceDataStatus.Failure => "color: #B15E4A",

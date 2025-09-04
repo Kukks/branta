@@ -1,58 +1,32 @@
-﻿using BTCPayServer.Data;
+﻿#nullable enable
+using System;
 using BTCPayServer.Plugins.Branta.Interfaces;
 using BTCPayServer.Plugins.Branta.Models;
 using BTCPayServer.Services.Stores;
-using Microsoft.AspNetCore.Http;
-using NBitcoin;
-using NBXplorer;
-using Newtonsoft.Json.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace BTCPayServer.Plugins.Branta.Services;
 
-public class BrantaSettingsService(IHttpContextAccessor httpContextAccessor, StoreRepository storeRepository) : IBrantaSettingsService
+public class BrantaSettingsService(StoreRepository storeRepository, IMemoryCache memoryCache) : IBrantaSettingsService
 {
-    private readonly string StoreBlobKey = "branta";
+    private readonly string SettingsKey = "branta";
 
+    private string CacheKey(string storeId) => $"branta:{storeId}";
     public async Task<BrantaSettings> GetAsync(string storeId)
     {
-        var store = await storeRepository.FindStore(storeId);
-
-        var storeBlob = store.GetStoreBlob();
-
-        if (storeBlob.AdditionalData.TryGetValue(StoreBlobKey, out var rawS))
+        return (await memoryCache.GetOrCreateAsync(CacheKey(storeId), async entry =>
         {
-            if (rawS is JObject rawObj)
-            {
-                return new Serializer(null).ToObject<BrantaSettings>(rawObj);
-            }
-            else if (rawS.Type == JTokenType.String)
-            {
-                return new Serializer(null).ToObject<BrantaSettings>(rawS.Value<string>());
-            }
-        }
-
-        return new BrantaSettings();
+            entry.SlidingExpiration = TimeSpan.FromHours(1);
+            return await storeRepository.GetSettingAsync<BrantaSettings>(storeId, SettingsKey) ?? new BrantaSettings();
+        }))!;
+        
     }
 
-    public async Task SetAsync(BrantaSettings settings)
+    public async Task SetAsync(string storeId, BrantaSettings? settings)
     {
-        var currentStore = httpContextAccessor.HttpContext.GetStoreData();
-
-        var storeBlob = currentStore.GetStoreBlob();
-
-        if (settings is null)
-        {
-            storeBlob.AdditionalData.Remove(StoreBlobKey);
-        }
-        else
-        {
-            storeBlob.AdditionalData.AddOrReplace(StoreBlobKey, new Serializer(null).ToString(settings));
-        }
-
-        if (currentStore.SetStoreBlob(storeBlob))
-        {
-            await storeRepository.UpdateStore(currentStore);
-        }
+        await storeRepository.UpdateSetting(storeId, SettingsKey, settings);
+        memoryCache.Remove(CacheKey(storeId));
+        
     }
 }
